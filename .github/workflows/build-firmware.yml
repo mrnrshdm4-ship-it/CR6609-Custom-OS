@@ -1,0 +1,56 @@
+name: Build Custom OpenWrt for CR6609
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libncurses-dev zlib1g-dev gawk git gettext libssl-dev xsltproc rsync wget unzip python3 curl jq
+
+      - name: Download OpenWrt ImageBuilder
+        run: |
+          HOST="downloads.openwrt.org"
+          PATH_IB="releases/23.05.5/targets/ramips/mt7621"
+          FILE_IB="openwrt-imagebuilder-23.05.5-ramips-mt7621.Linux-x86_64.tar.xz"
+          wget -q "https://${HOST}/${PATH_IB}/${FILE_IB}"
+          tar -xf "${FILE_IB}"
+          mv openwrt-imagebuilder-* imagebuilder
+
+      - name: Download Argon Theme
+        run: |
+          mkdir -p imagebuilder/packages
+          OWNER="jerrykuku"
+          REPO="luci-theme-argon"
+          TAG="v2.3.1"
+          PKG="luci-theme-argon_2.3.1_all.ipk"
+          wget -q -P imagebuilder/packages "https://github.com{OWNER}/${REPO}/releases/download/${TAG}/${PKG}"
+
+      - name: Prepare Custom Files
+        run: |
+          mkdir -p imagebuilder/files
+          if [ -d "files" ]; then cp -r files/* imagebuilder/files/; fi
+
+      - name: Build Firmware Image
+        run: |
+          cd imagebuilder
+          make image PROFILE="xiaomi_mi-router-cr660x" \
+            PACKAGES="luci luci-ssl luci-compat luci-theme-argon luci-i18n-base-ar -wpad-basic-mbedtls wpad-mesh-openssl iperf3" \
+            FILES="files"
+
+      - name: Upload Firmware to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-${{ github.run_number }}
+          name: "CR6609 Custom Firmware #${{ github.run_number }}"
+          files: imagebuilder/bin/targets/ramips/mt7621/*sysupgrade.bin
