@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: openwrt/imagebuilder:ramips-mt7621-23.05.5
+      options: --user root
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
