@@ -1,0 +1,29 @@
+#!/bin/sh
+
+uci set system.@system[0].hostname='T6Gs-AX1800'
+uci set system.@system[0].zonename='Asia/Aden'
+uci set system.@system[0].timezone='<+03>-3'
+uci commit system
+
+uci set luci.main.mediaurlbase='/luci-static/argon'
+uci set luci.main.lang='ar'
+uci commit luci
+
+if [ -f /etc/config/argon ]; then
+  uci set argon.@global[0].mode='light'
+  uci set argon.@global[0].primary='#5e72e4'
+  uci commit argon
+fi
+
+passwd -d root
+
+uci set wireless.radio0.country='BO'
+uci set wireless.radio0.txpower='26'
+uci set wireless.radio0.disabled='0'
+
+uci set wireless.radio1.country='BO'
+uci set wireless.radio1.txpower='24'
+uci set wireless.radio1.disabled='0'
+uci commit wireless
+
+exit 0
