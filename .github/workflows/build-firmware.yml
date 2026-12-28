@@ -9,48 +9,38 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: openwrt/imagebuilder:ramips-mt7621-23.05.5
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Build Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential libncurses-dev zlib1g-dev gawk git gettext libssl-dev xsltproc rsync wget unzip python3 curl jq
-
-      - name: Download OpenWrt ImageBuilder
-        run: |
-          HOST="downloads.openwrt.org"
-          PATH_IB="releases/23.05.5/targets/ramips/mt7621"
-          FILE_IB="openwrt-imagebuilder-23.05.5-ramips-mt7621.Linux-x86_64.tar.xz"
-          wget -q "https://${HOST}/${PATH_IB}/${FILE_IB}"
-          tar -xf "${FILE_IB}"
-          mv openwrt-imagebuilder-* imagebuilder
-
       - name: Download Argon Theme
         run: |
-          mkdir -p imagebuilder/packages
+          mkdir -p /builder/packages
           OWNER="jerrykuku"
           REPO="luci-theme-argon"
           TAG="v2.3.1"
           PKG="luci-theme-argon_2.3.1_all.ipk"
-          wget -q -P imagebuilder/packages "https://github.com{OWNER}/${REPO}/releases/download/${TAG}/${PKG}"
+          SITE="https://github.com"
+          wget -q -P /builder/packages "${SITE}/${OWNER}/${REPO}/releases/download/${TAG}/${PKG}"
 
       - name: Prepare Custom Files
         run: |
-          mkdir -p imagebuilder/files
-          if [ -d "files" ]; then cp -r files/* imagebuilder/files/; fi
+          mkdir -p /builder/files
+          if [ -d "files" ]; then cp -r files/* /builder/files/; fi
+          chmod +x /builder/files/etc/uci-defaults/* 2>/dev/null || true
 
       - name: Build Firmware Image
         run: |
-          cd imagebuilder
+          cd /builder
           make image PROFILE="xiaomi_mi-router-cr660x" \
             PACKAGES="luci luci-ssl luci-compat luci-theme-argon luci-i18n-base-ar -wpad-basic-mbedtls wpad-mesh-openssl iperf3" \
-            FILES="files"
+            FILES="/builder/files"
 
       - name: Upload Firmware to Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0-${{ github.run_number }}
           name: "CR6609 Custom Firmware #${{ github.run_number }}"
-          files: imagebuilder/bin/targets/ramips/mt7621/*sysupgrade.bin
+          files: /builder/bin/targets/ramips/mt7621/*sysupgrade.bin
