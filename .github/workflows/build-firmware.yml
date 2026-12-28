@@ -35,7 +35,7 @@ jobs:
       - name: Build Firmware Image
         run: |
           cd /builder
-          make image PROFILE="xiaomi_mi-router-cr660x" \
+          make image PROFILE="xiaomi_mi-router-cr6609" \
             PACKAGES="luci luci-ssl luci-compat luci-theme-argon luci-i18n-base-ar -wpad-basic-mbedtls wpad-mesh-openssl iperf3" \
             FILES="/builder/files"
 
